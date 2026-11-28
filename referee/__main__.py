@@ -991,8 +991,10 @@ def cmd_bench(args):
             found = timing_problems(arm, raw / f"{arm}.facts.jsonl", reference, medians[arm], wall[arm], counts, {} if arm == "pypy" else cold[arm], cold["original"], 0.005)
             # The pypy arm is the original on another interpreter version; where the original's output depends
             # on the standard library, a different digest is a fact about the interpreter, not a wrong arm.
-            notes += [p for p in found if arm == "pypy" and "output differs" in p]
-            problems += [p for p in found if not (arm == "pypy" and "output differs" in p)]
+            # Its wall-clock run is one cold process, so it measures JIT warm-up against pyperf's steady state.
+            benign = [p for p in found if arm == "pypy" and ("output differs" in p or "wall-clock" in p)]
+            notes += benign
+            problems += [p for p in found if p not in benign]
     imports = {arm: round(import_seconds(venvs[arm], surface["module"]), 4) for arm in arms}
     source = json.loads((arms_dir / "SOURCE.json").read_text()) if (arms_dir / "SOURCE.json").exists() else {}
     versions = {arm: subprocess.run([str(py(venvs[arm])), "-c", "import sys,pyperf;print(sys.version.replace(chr(10),' '),'| pyperf',pyperf.__version__)"], capture_output=True, text=True).stdout.strip() for arm in arms}
