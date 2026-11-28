@@ -975,8 +975,12 @@ def cmd_bench(args):
     source = json.loads((arms_dir / "SOURCE.json").read_text()) if (arms_dir / "SOURCE.json").exists() else {}
     versions = {arm: subprocess.run([str(py(venvs[arm])), "-c", "import sys,pyperf;print(sys.version.replace(chr(10),' '),'| pyperf',pyperf.__version__)"], capture_output=True, text=True).stdout.strip() for arm in arms}
     rustc = subprocess.run(["rustc", "--version"], capture_output=True, text=True, env=cargo_env(library)).stdout.strip() if "rust" in arms else ""
+    host = {}
+    if sys.platform == "darwin":  # a laptop on battery or under thermal pressure gives slower and noisier numbers
+        for key, cmd in (("power", ["pmset", "-g", "batt"]), ("thermal", ["pmset", "-g", "therm"])):
+            host[key] = subprocess.run(cmd, capture_output=True, text=True).stdout.strip()[:400]
     manifest = {
-        "library": library, "seed": seed, "fast": bool(args.fast), "environment": args.environment, "source": source,
+        "library": library, "seed": seed, "fast": bool(args.fast), "environment": args.environment, "source": source, "host": host,
         "referee_commit": git(ROOT, "rev-parse", "HEAD"), "platform": platform.platform(), "machine": platform.machine(),
         "versions": versions, "rustc": rustc, "arms": arms, "benchmarks": names,
         "medians": medians, "wall_seconds_per_call": wall, "cold_first_call_seconds": cold, "import_seconds": imports, "problems": problems,
