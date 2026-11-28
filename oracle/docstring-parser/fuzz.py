@@ -395,7 +395,220 @@ def attr_source(rng, n):
     return lines
 
 
+# ---------------------------------------------------------------- widened cases (red-team finding classes)
+
+def lone(rng):
+    """One lone surrogate code point, or a high+low pair kept as two code points."""
+    hi = chr(rng.choice([0xD800, 0xDBFF, rng.randint(0xD800, 0xDBFF)]))
+    lo = chr(rng.choice([0xDC00, 0xDFFF, rng.randint(0xDC00, 0xDFFF)]))
+    return rng.choice([hi, lo, hi + lo, hi + " ", lo + "x"])
+
+
+def with_lone(rng, s, n=None):
+    if not isinstance(s, str):
+        return s
+    for _ in range(n or rng.randint(1, 2)):
+        i = rng.randint(0, len(s))
+        s = s[:i] + lone(rng) + s[i:]
+    return s
+
+
+def surrogate_case(rng):
+    """Lone surrogates inside docstring text or a built Docstring, every style, parse and compose."""
+    k = rng.random()
+    st = rng.choice(STYLES)
+    text = with_lone(rng, docstring_text(rng, st) or "Short.\n\n" + words(rng), rng.randint(1, 3))
+    if k < 0.40:
+        return ["parse", rng.choice(STYLES + ["AUTO"]) if rng.random() < 0.3 else st, text]
+    if k < 0.50:
+        return ["module_parse", st, text]
+    if k < 0.70:
+        return ["roundtrip", st, text, rng.choice(RENDER), rng.choice(INDENTS), rng.choice(STYLES + ["AUTO"])]
+    spec = built_spec(rng)
+    for f in ("short", "long"):
+        if rng.random() < 0.5:
+            spec[f] = with_lone(rng, spec[f] if spec[f] is not None else words(rng))
+    if not spec["meta"]:
+        spec["meta"].append(meta_spec(rng))
+    for m in spec["meta"]:
+        for f in ("description", "arg_name", "type_name", "default", "return_name", "version", "snippet"):
+            if f in m and rng.random() < 0.4:
+                m[f] = with_lone(rng, m[f] if m[f] is not None else words(rng))
+        if m["args"] and rng.random() < 0.3:
+            i = rng.randrange(len(m["args"]))
+            m["args"][i] = with_lone(rng, m["args"][i])
+    return ["compose_built", spec, rng.choice(STYLES + ["AUTO"]), rng.choice(RENDER), rng.choice(INDENTS), rng.random() < 0.5]
+
+
+FOLD = [U(0x130), U(0x131), U(0x17F), U(0x212A)]  # case folding differs between Python re.I and other engines
+
+
+def fold_word(rng, w):
+    """A keyword in odd case: upper, title, or with i/s/k swapped for a special case-folding character."""
+    k = rng.random()
+    if k < 0.25:
+        return w
+    if k < 0.40:
+        return w.upper()
+    if k < 0.50:
+        return w.title()
+    swap = {"i": [U(0x130), U(0x131)], "s": [U(0x17F)], "k": [U(0x212A)], "I": [U(0x130)], "K": [U(0x212A)]}
+    return "".join(rng.choice(swap[c]) if c in swap and rng.random() < 0.6 else c for c in w)
+
+
+def fold_case(rng):
+    """ReST fields whose version, keyword or text holds U+0130, U+0131, U+017F or U+212A."""
+    lines = ["Short " + rng.choice(FOLD) + "." if rng.random() < 0.3 else "Short.", ""]
+    if rng.random() < 0.9:  # a plain deprecation field whose version holds a special character after "N."
+        ver = rng.choice(["", "v", "V"]) + str(rng.randint(0, 9)) + "." + rng.choice(["", "1", "a"]) + rng.choice(FOLD + FOLD[:2]) + rng.choice(["", "0", "b"])
+        lines.append(f":{rng.choice(['deprecated', 'deprecation'])}: {ver} {words(rng, 1, 3)}")
+    for _ in range(rng.randint(1, 3)):
+        r = rng.random()
+        desc = words(rng, 1, 3) + (" " + rng.choice(FOLD) if rng.random() < 0.4 else "")
+        if r < 0.55:
+            ver = rng.choice(["", "", "v", "V"]) + str(rng.randint(0, 12)) + rng.choice([".", ".", ""])
+            ver += "".join(rng.choice(["1", "0", "a", "b", "i", "s", "k", ".", "I", "S", "K"] + FOLD * 3) for _ in range(rng.randint(1, 4)))
+            key = fold_word(rng, rng.choice(["deprecated", "deprecation"])) if rng.random() < 0.4 else rng.choice(["deprecated", "deprecation"])
+            lines.append(f":{key}: {ver}" + rng.choice([" ", " ", "", "  "]) + desc)
+        elif r < 0.75:
+            key = fold_word(rng, rng.choice(["param", "key", "keyword", "arg", "parameter", "attribute"]))
+            typ = rng.choice(["int", "str", U(0x130) + "nt", U(0x17F) + "tr", U(0x212A) + "elvin"])
+            lines.append(f":{key} {typ} {rng.choice(['x', U(0x131), 'k' + U(0x212A)])}: {desc}")
+        elif r < 0.90:
+            key = fold_word(rng, rng.choice(["raises", "returns", "yields", "rtype", "type", "except"]))
+            lines.append(f":{key}: {desc}")
+        else:
+            lines.append(f":{rng.choice(FOLD)}{rng.choice(['meta', 'see', ''])}: {desc}")
+    if rng.random() < 0.2:
+        lines.append(rng.choice(["", "    "]) + words(rng))
+    text = "\n".join(lines)
+    k = rng.random()
+    if k < 0.70:
+        return ["parse", rng.choice(["REST", "REST", "AUTO"]), text]
+    if k < 0.80:
+        return ["parse", "NUMPYDOC", "Short.\n\n.. deprecated:: " + "1." + rng.choice(FOLD) + "0\n    " + words(rng)]
+    return ["roundtrip", "REST", text, rng.choice(RENDER), rng.choice(INDENTS), rng.choice(["REST", "AUTO", "GOOGLE"])]
+
+
+# (title, strings the title matches when read as a regex)
+TITLE_FORMS = [("Note.", ["NoteX", "Notes"]), ("Args?", ["Arg"]), ("A|B", ["A", "B"]), ("Notes (x)", ["Notes x"]), ("Ex*", ["E", "Exxx"]),
+               ("Ar+gs", ["Arrgs"]), ("[NT]ote", ["Note", "Tote"]), ("Note(s)?", ["Note", "Notes"]), ("A.B", ["AxB", "A-B"]),
+               ("Returns|Yields", ["Returns", "Yields"]), ("Args ", ["Args"]), (" Args", ["Args"]), ("Raises  ", ["Raises"]),
+               ("  Todo ", ["Todo"]), ("Se+ Also", ["See Also", "Seee Also"]), ("Args|", ["Args", ""]), (".*", ["Anything", "Args"]),
+               ("(", []), ("[", []), (")", []), ("*", []), ("+x", []), ("a[b", []), ("?", []), ("Ke(y", []), ("N|", ["N"])]
+TITLE_META = [".", "?", "|", "(", ")", "*", "+", "[", " ", "()", "[a]", ".*"]
+
+
+def odd_title(rng):
+    """A section title with regex metacharacters or edge spaces, plus header strings to probe it with."""
+    r = rng.random()
+    if r < 0.5:
+        title, hits = rng.choice(TITLE_FORMS)
+        hits = list(hits)
+    elif r < 0.75:  # leading or trailing blanks: the original keeps them in the regex
+        base = rng.choice(["Args", "Returns", "Raises", "Note", "Custom", "Example"])
+        pad = rng.choice([" ", "  ", "\t"])
+        title, hits = rng.choice([base + pad, pad + base, pad + base + pad]), [base]
+    else:
+        base = rng.choice(["Note", "Args", "Custom", "Returns", "Todo", "Ab", "Params"])
+        i = rng.randint(0, len(base))
+        title, hits = base[:i] + rng.choice(TITLE_META) + base[i:], [base]
+    misses = [title.strip(), title + "s", title[:-1], title.upper(), " " + title, title + " ", title.replace(" ", "")]
+    return title, [title] + hits + [m for m in misses if rng.random() < 0.4]
+
+
+def header_doc(rng, family, heads, colon=True):
+    """A docstring with one block per (header, dash count) pair."""
+    lines = ["Short."] + (["", words(rng)] if rng.random() < 0.5 else [])
+    for h, dashes in heads:
+        lines.append("")
+        if family == "GOOGLE":
+            lines.append(h + rng.choice([":", ":", "", " :"] if colon else ["", "", ":", " "]))
+            for _ in range(rng.randint(1, 2)):
+                lines.append("    " + rng.choice(["x: y", "body text", "a (int): d", "ValueError: bad", "int: value", "x (str, optional): z"]))
+        elif rng.random() < 0.12:
+            lines += [".. " + h + "::" + rng.choice([" 1.0", ""]), "    " + words(rng)]
+        else:
+            lines += [h + rng.choice(["", "", " "]), "-" * dashes, rng.choice(["x : int\n    d", "body", "ValueError\n    bad", ">>> 1\n1", "int\n    value"])]
+    return "\n".join(lines)
+
+
+NUMPY_KINDS = ["Section", "ParamSection", "RaisesSection", "ReturnsSection", "YieldsSection", "ExamplesSection", "DeprecationSection"]
+
+
+def section_spec(rng, family, title):
+    if family == "GOOGLE":
+        return [title, rng.choice(["note", "param", "returns", "raises", "examples", "custom"]), rng.randint(0, 2)]
+    return [rng.choice(NUMPY_KINDS), title, rng.choice(["notes", "param", "returns", "raises", "custom"])]
+
+
+def titles_case(rng):
+    """Custom GoogleParser / NumpydocParser sections whose titles are regex-like."""
+    family = rng.choice(["GOOGLE", "NUMPYDOC"])
+    picked = [odd_title(rng) for _ in range(rng.randint(1, 3))]
+    sections = [section_spec(rng, family, t) for t, _ in picked]
+    if rng.random() < 0.3:
+        sections.append(section_spec(rng, family, rng.choice(["Args", "Returns", "Parameters", "Notes"])))
+    extra = [section_spec(rng, family, odd_title(rng)[0]) for _ in range(rng.choice([0, 0, 1]))]
+    colon = rng.random() < 0.5
+    texts = []
+    if family == "GOOGLE" and rng.random() < 0.6:  # title with trailing blanks, no colon, header line kept as is
+        t = rng.choice(["Args", "Returns", "Raises", "Note", "Custom"]) + rng.choice([" ", "  ", "\t"])
+        sections.append(section_spec(rng, family, t))
+        colon = False
+        texts.append("Short.\n\n" + t + "\n    " + rng.choice(["x: y", "body text", "a (int): d"]) + rng.choice(["", "\n    b: c", "\n\ntail"]))
+    for _ in range(rng.randint(1, 3)):
+        t, probes = rng.choice(picked)
+        chosen = [t] if rng.random() < 0.5 else []
+        chosen += rng.sample(probes, min(len(probes), rng.randint(1, 2)))
+        heads = [(h, rng.choice([len(h), len(t)])) for h in chosen]
+        texts.append(header_doc(rng, family, heads, colon))
+    return ["titles", family, sections, colon, extra, texts]
+
+
+def edits_case(rng):
+    """Direct edits of the documented .sections dict (no add_section), add_section, and parse in between."""
+    family = rng.choice(["GOOGLE", "NUMPYDOC"])
+    titles = ["Custom", "Args", "Returns", "Notes", "Raises", "Extra", "Parameters", "Examples"]
+    ops, used = [], ["Custom"]
+    for _ in range(rng.randint(1, 4)):
+        r = rng.random()
+        t = rng.choice(titles)
+        used.append(t)
+        if r < 0.45:
+            if rng.random() < 0.6:  # a title the parser does not know yet: the original keeps its old compiled titles
+                t = used[-1] = rng.choice(["Custom", "Extra", "Notes", "Todo"])
+            ops.append(["set", t, section_spec(rng, family, t if rng.random() < 0.8 else rng.choice(titles))])
+        elif r < 0.65:
+            ops.append(["del", t])
+        else:
+            ops.append(["add", section_spec(rng, family, t)])
+        if rng.random() < 0.75:
+            heads = [t] + rng.sample(used, 1)
+            ops.append(["parse", header_doc(rng, family, [(h, len(h)) for h in heads])])
+    if ops[-1][0] != "parse":
+        ops.append(["parse", header_doc(rng, family, [(h, len(h)) for h in rng.sample(used, min(len(used), 2))])])
+    return ["sections_edit", family, rng.random() < 0.7, ops]
+
+
+def widened(rng):
+    k = rng.random()
+    if k < 0.24:
+        return surrogate_case(rng)
+    if k < 0.42:
+        return fold_case(rng)
+    if k < 0.72:
+        return titles_case(rng)
+    return edits_case(rng)
+
+
 def gen(rng):
+    # About 12.5% of cases are widened cases. The pick reads low bits of the first draw and then restores the
+    # state, so every other case is byte-identical to the cases before the widening.
+    state = rng.getstate()
+    if int(rng.random() * 2 ** 53) % 1000 < 125:
+        return widened(rng)
+    rng.setstate(state)
     k = rng.random()
     if k < 0.30:
         return ["parse", rng.choice(STYLES + ["AUTO", "AUTO"]), docstring_text(rng)]
@@ -621,6 +834,42 @@ def run(case):
         if shape == "google_kw":
             return google.GoogleParser(sections=None, title_colon=False).parse(text=text)
         return numpydoc.NumpydocParser(sections=None).parse(text=text)
+    if name in ("titles", "sections_edit"):
+        family = case[1]
+        if family == "GOOGLE":
+            mk = lambda s: google.Section(s[0], s[1], google.SectionType(s[2]))  # noqa: E731
+            listing = lambda p: [list(p.sections), [list(s) for s in p.sections.values()]]  # noqa: E731
+        else:
+            mk = lambda s: getattr(numpydoc, s[0])(s[1], s[2])  # noqa: E731
+            listing = lambda p: [list(p.sections), [[type(s).__name__, s.title, s.key] for s in p.sections.values()]]  # noqa: E731
+
+        def attempt(fn):
+            try:
+                return fn()
+            except Exception as exc:
+                return ["exc", type(exc).__name__]
+
+        if name == "titles":
+            _, _, sections, colon, extra, texts = case
+            secs = [mk(s) for s in sections]
+            p = google.GoogleParser(secs, title_colon=colon) if family == "GOOGLE" else numpydoc.NumpydocParser(secs)
+            out = [attempt(lambda: p.add_section(mk(s))) for s in extra]
+            out += [attempt(lambda: p.parse(t)) for t in texts]
+            return [listing(p), out]
+        _, _, colon, ops = case
+        p = google.GoogleParser(title_colon=colon) if family == "GOOGLE" else numpydoc.NumpydocParser()
+        out = []
+        for op in ops:
+            if op[0] == "set":
+                p.sections[op[1]] = mk(op[2])
+            elif op[0] == "del":
+                if op[1] in p.sections:
+                    del p.sections[op[1]]
+            elif op[0] == "add":
+                out.append(attempt(lambda: p.add_section(mk(op[1]))))
+            else:
+                out.append(attempt(lambda: p.parse(op[1])))
+        return [listing(p), out]
     what = case[1]
     if what == "enums":
         return [[(m.name, m.value) for m in dp.DocstringStyle], [(m.name, m.value) for m in dp.RenderingStyle], dp.Style is dp.DocstringStyle,
