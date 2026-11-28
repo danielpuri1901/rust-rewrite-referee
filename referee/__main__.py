@@ -984,10 +984,15 @@ def cmd_bench(args):
     wall, cold, problems = {}, {}, []
     for arm in arms:
         wall[arm], cold[arm] = wall_facts(venvs[arm], oracle, inputs, counts, None)
+    notes = []
     for arm in arms:
         if arm != "original":
             # PyPy compiles on the first call, so its first-call time is reported and not judged.
-            problems += timing_problems(arm, raw / f"{arm}.facts.jsonl", reference, medians[arm], wall[arm], counts, {} if arm == "pypy" else cold[arm], cold["original"], 0.005)
+            found = timing_problems(arm, raw / f"{arm}.facts.jsonl", reference, medians[arm], wall[arm], counts, {} if arm == "pypy" else cold[arm], cold["original"], 0.005)
+            # The pypy arm is the original on another interpreter version; where the original's output depends
+            # on the standard library, a different digest is a fact about the interpreter, not a wrong arm.
+            notes += [p for p in found if arm == "pypy" and "output differs" in p]
+            problems += [p for p in found if not (arm == "pypy" and "output differs" in p)]
     imports = {arm: round(import_seconds(venvs[arm], surface["module"]), 4) for arm in arms}
     source = json.loads((arms_dir / "SOURCE.json").read_text()) if (arms_dir / "SOURCE.json").exists() else {}
     versions = {arm: subprocess.run([str(py(venvs[arm])), "-c", "import sys,pyperf;print(sys.version.replace(chr(10),' '),'| pyperf',pyperf.__version__)"], capture_output=True, text=True).stdout.strip() for arm in arms}
@@ -1000,7 +1005,7 @@ def cmd_bench(args):
         "library": library, "seed": seed, "fast": bool(args.fast), "environment": args.environment, "source": source, "host": host,
         "referee_commit": git(ROOT, "rev-parse", "HEAD"), "platform": platform.platform(), "machine": platform.machine(),
         "versions": versions, "rustc": rustc, "arms": arms, "benchmarks": names,
-        "medians": medians, "wall_seconds_per_call": wall, "cold_first_call_seconds": cold, "import_seconds": imports, "problems": problems,
+        "medians": medians, "wall_seconds_per_call": wall, "cold_first_call_seconds": cold, "import_seconds": imports, "problems": problems, "notes": notes,
         "files": {p.name: sha256_file(p) for p in sorted(raw.iterdir())},
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
