@@ -765,6 +765,7 @@ def cmd_verdict(args):
         orig = pinned_original(study, "HEAD", args.library, stage)
         arm_dir = stage / "arm"
         if not (study / rel).is_dir():
+            shutil.rmtree(stage, ignore_errors=True)
             raise SystemExit(f"ERROR layout: {rel} does not exist")
         shutil.copytree(study / rel, arm_dir, ignore=IGNORE)
         verdict = run_verdict(args.library, args.arm, arm_dir, orig, Path(args.out), full=False, timing=args.timing)

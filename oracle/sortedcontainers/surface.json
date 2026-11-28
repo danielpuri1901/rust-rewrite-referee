@@ -1,0 +1,42 @@
+{
+ "module": "sortedcontainers",
+ "dist": "sortedcontainers",
+ "src_root": ".",
+ "test_mode": "dir",
+ "tests_dest": "tests",
+ "pytest_args": [
+  "tests"
+ ],
+ "test_requires": [],
+ "largest_size": "L",
+ "callables": [
+  "sortedcontainers.SortedList(iterable=None, key=None): MutableSequence; with a key, SortedList.__new__ returns a SortedKeyList; a subclass of SortedList given a key raises TypeError. DEFAULT_LOAD_FACTOR = 1000",
+  "SortedList: key (property, None), add(value), update(iterable), clear(), discard(value), remove(value), pop(index=-1), __contains__, __getitem__(int or slice), __delitem__(int or slice), __setitem__ (NotImplementedError), append/extend/insert/reverse (NotImplementedError), __iter__, __reversed__, __len__, islice(start=None, stop=None, reverse=False), irange(minimum=None, maximum=None, inclusive=(True, True), reverse=False), bisect_left(value), bisect_right(value), bisect (alias of bisect_right), count(value), index(value, start=None, stop=None), copy(), __copy__, __add__, __radd__, __iadd__, __mul__, __rmul__, __imul__, __eq__/__ne__/__lt__/__le__/__gt__/__ge__ (lexicographic against any Sequence, NotImplemented otherwise), __reduce__, __repr__ (recursion-safe)",
+  "sortedcontainers.SortedKeyList(iterable=None, key=identity): SortedList subclass; every SortedList method plus key (property), irange_key(min_key=None, max_key=None, inclusive=(True, True), reverse=False), bisect_key_left(key), bisect_key_right(key), bisect_key (alias of bisect_key_right); repr 'SortedKeyList([...], key=<key repr>)'; module-level function sortedcontainers.sortedlist.identity",
+  "sortedcontainers.SortedListWithKey: the same object as SortedKeyList",
+  "sortedcontainers.SortedSet(iterable=None, key=None): MutableSet and Sequence; key, __contains__, __getitem__, __delitem__, comparisons with any Set (subset semantics), __len__, __iter__, __reversed__, add, clear, copy, __copy__, count, discard, pop(index=-1), remove, difference(*iterables) / __sub__, difference_update / __isub__, intersection / __and__ / __rand__, intersection_update / __iand__, symmetric_difference / __xor__ / __rxor__, symmetric_difference_update / __ixor__, union / __or__ / __ror__, update / __ior__, Set mixins __rsub__ and isdisjoint; instance attributes bound from the inner set and list: isdisjoint, issubset, issuperset, bisect_left, bisect, bisect_right, index, irange, islice, _reset, and with a key bisect_key_left, bisect_key_right, bisect_key, irange_key; __reduce__, __repr__, _fromset(values, key=None) classmethod",
+  "sortedcontainers.SortedDict(*args, **kwargs): dict subclass; an optional first positional argument that is None or callable is the key; key, iloc (deprecated, warns, returns SortedKeysView), clear, __delitem__, __iter__, __reversed__, __setitem__, __or__, __ror__, __ior__, copy, __copy__, fromkeys(iterable, value=None) classmethod, keys(), items(), values(), pop(key, default=<not given>), popitem(index=-1), peekitem(index=-1), setdefault(key, default=None), update(*args, **kwargs), __reduce__, __repr__; instance attributes bound from the inner SortedList: bisect_left, bisect, bisect_right, index, irange, islice, _reset, and with a key bisect_key_left, bisect_key_right, bisect_key, irange_key; inherited dict methods such as get, __contains__, __eq__",
+  "sortedcontainers.SortedKeysView (KeysView, Sequence): __getitem__(int or slice), __delitem__(int or slice), set operations returning SortedSet through _from_iterable, Sequence mixins index, count, __reversed__",
+  "sortedcontainers.SortedItemsView (ItemsView, Sequence): __getitem__ returns (key, value) or a list of them, __delitem__, set operations returning SortedSet, Sequence mixins",
+  "sortedcontainers.SortedValuesView (ValuesView, Sequence): __getitem__ returns a value or a list of values, __delitem__, Sequence mixins",
+  "sortedcontainers.sortedlist.recursive_repr(fillvalue='...'): decorator used by the repr of every container"
+ ],
+ "constants": [
+  "sortedcontainers.__all__",
+  "sortedcontainers.__title__ = 'sortedcontainers'",
+  "sortedcontainers.__version__ = '2.4.0'",
+  "sortedcontainers.__build__ = 0x020400",
+  "sortedcontainers.__author__",
+  "sortedcontainers.__license__ = 'Apache 2.0'",
+  "sortedcontainers.__copyright__",
+  "SortedList.DEFAULT_LOAD_FACTOR = 1000"
+ ],
+ "private_names_used_by_upstream_tests": [
+  "SortedList and SortedKeyList: _reset(load), _check(), _build_index(), _lists (list of sorted sublists, read and written in place), _maxes (list, read and written), _keys (SortedKeyList, list of key sublists, written), _index (positional index tree, assigned), _load, _len (read and assigned), _key",
+  "SortedSet: _set (the inner built-in set, compared with sets), _list, _check(), _reset(load), _key",
+  "SortedDict: _list (the inner SortedList), _check(), _reset(load), _key, _SortedDict__not_given (the default sentinel of pop)",
+  "The tests corrupt _lists, _maxes, _keys, _len and _index directly and then call _check() and further methods, so these must be the live storage of the container, not copies",
+  "The differential fuzz also records _load, _len, len(_maxes) and the length of every sublist of _lists at checkpoints, so the split and merge policy (load factor, split at 2 * load, merge below load / 2, rebuild on bulk update) is part of the behavior"
+ ],
+ "tests_expected": 297
+}
