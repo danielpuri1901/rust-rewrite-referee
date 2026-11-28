@@ -5,7 +5,7 @@ The referee for `rust-rewrite-speedup-study`.
 It installs a candidate version of a library without the original, runs the upstream tests unmodified, compares the candidate with the original on generated inputs with fresh seeds, and writes a verdict.
 It also holds the timing workloads and the benchmark job.
 
-Status: `referee-v1` covers the pilot library `mdurl` (identity, 28 cheats rejected, mutants 47 of 50) and holds a verified oracle for `docstring-parser`. `oracle/h11/` is a draft in this tag and must not be used for verdicts before a later tag.
+Status: `referee-v2` holds verified oracles for `mdurl` (pilot), `h11`, `docstring-parser` and `sortedcontainers`. The `mdurl` and `docstring-parser` oracle files are the same as in `referee-v1`.
 
 ## Commands
 
