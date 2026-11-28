@@ -17,6 +17,12 @@ fixed table of builtins and operator objects, so they pickle and their
 repr is stable. Hash-based containers only hold values whose hash does not
 depend on PYTHONHASHSEED where iteration order could leak into results.
 Unusual characters are built with chr().
+
+The "huge" kind (about 12% of cases) builds a container of range(n) and runs
+get and delete with slices and integer indexes, islice and pop, whose start,
+stop or step lie near the machine limits (2**63 - 1, 2**63, 2**64 and their
+negatives), on SortedList, SortedKeyList, SortedSet, SortedDict and the
+SortedDict keys, values and items views.
 """
 import contextlib
 import copy
@@ -376,8 +382,47 @@ def gen(rng):
     return [case[0], json.dumps(case[1:], separators=(",", ":"))]
 
 
+HUGE = [2 ** 63 - 1, 2 ** 63 - 2, 2 ** 63, 2 ** 63 + 1, 2 ** 64, 2 ** 64 + 1, 10 ** 30, 2 ** 62,
+        -(2 ** 63) + 1, -(2 ** 63), -(2 ** 63) - 1, -(2 ** 64), -(10 ** 30), -(2 ** 62)]
+HUGE_KINDS = ["SL", "SKL", "SS", "SD", "SDkeys", "SDvalues", "SDitems"]
+
+
+def huge_int(rng, n, p):
+    if rng.random() < p:
+        return rng.choice(HUGE)
+    return rng.choice([None, 0, 1, 2, 3, -1, -2, -3, n, n - 1, -n, rng.randint(-n - 2, n + 2)])
+
+
+def gen_huge(rng):
+    kind = rng.choice(HUGE_KINDS)
+    n = rng.choice([0, 1, 2, 3, 5, 9, 50, 50, rng.randint(1, 60)])
+    ops = []
+    for _ in range(rng.randint(3, 8)):
+        r = rng.random()
+        if r < 0.55:
+            if rng.random() < 0.4:  # a start inside the container and a step that slice.indices clamps
+                start = rng.choice([1, 2, 3, n // 2, n - 1, -1, -2, -n + 1])
+                stop = rng.choice([None, n, n + 1, 2 ** 63 - 1, 2 ** 64, -(2 ** 64)])
+                step = rng.choice(HUGE[:8] + HUGE[8:] if rng.random() < 0.2 else HUGE[:8])
+            else:
+                start, stop = huge_int(rng, n, 0.2), huge_int(rng, n, 0.2)
+                q = rng.random()
+                step = rng.choice(HUGE[:8]) if q < 0.45 else rng.choice(HUGE[8:]) if q < 0.65 else huge_int(rng, n, 0.0)
+            ops.append(["dels" if rng.random() < 0.3 else "gets", ["s", start, stop, step]])
+        elif r < 0.75:
+            ops.append(["deli" if rng.random() < 0.3 else "geti", rng.choice(HUGE)])
+        elif r < 0.9:
+            ops.append(["islice", huge_int(rng, n, 0.5), huge_int(rng, n, 0.5), rng.choice([None, True, False])])
+        else:
+            ops.append(["pop", rng.choice(HUGE)])
+    return ["huge", kind, n, rng.choice([None, 4, 5, 17]), ops]
+
+
 def gen_case(rng):
     r = rng.random()
+    if r >= 0.88:  # 12% of all cases: indexes and slices near the machine limits
+        return gen_huge(rng)
+    r = r / 0.88
     if r < 0.01:
         return ["surface"]
     if r < 0.025:
@@ -984,6 +1029,46 @@ def run_subclass(sc, which, first, second):
     return out
 
 
+def run_huge(sc, kind, n, load, ops):
+    if kind == "SKL":
+        c = sc.SortedKeyList(range(n), key=operator.neg)
+    elif kind == "SS":
+        c = sc.SortedSet(range(n))
+    elif kind == "SL":
+        c = sc.SortedList(range(n))
+    else:
+        c = sc.SortedDict((i, -i) for i in range(n))
+    if load:
+        c._reset(load)
+    seq = getattr(c, kind[2:])() if kind in ("SDkeys", "SDvalues", "SDitems") else c
+    out = []
+    for op in ops:
+        name, arg = op[0], val(op[1]) if len(op) > 1 else None
+        try:
+            if name == "gets" or name == "geti":
+                got = seq[arg] if kind != "SD" else c.peekitem(arg) if name == "geti" else list(c.keys()[arg])
+            elif name == "dels" or name == "deli":
+                if kind == "SD":
+                    del c.keys()[arg]
+                else:
+                    del seq[arg]
+                got = None
+            elif name == "islice":
+                got = list(c.islice(op[1], op[2]) if op[3] is None else c.islice(op[1], op[2], reverse=op[3]))
+            else:
+                got = c.popitem(arg) if kind.startswith("SD") else c.pop(arg)
+            out.append(dump([type(got).__name__, enc(got)]))
+        except Exception as exc:
+            out.append("!" + type(exc).__name__)
+        out.append(dump([len(c), enc(list(seq))]))
+    try:
+        c._check()
+        out.append("checked")
+    except Exception as exc:
+        out.append("!" + type(exc).__name__)
+    return out
+
+
 def run(case):
     import sortedcontainers as sc
 
@@ -995,4 +1080,6 @@ def run(case):
         return run_recursive(sc, case[1])
     if name == "subclass":
         return run_subclass(sc, case[1], case[2], case[3])
+    if name == "huge":
+        return run_huge(sc, case[1], case[2], case[3], case[4])
     return run_prog(sc, case[1], case[3])

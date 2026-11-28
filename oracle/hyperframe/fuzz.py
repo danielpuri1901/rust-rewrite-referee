@@ -23,16 +23,28 @@ Case kinds:
   flags     a Flags object and a sequence of set operations.
   flag      a Flag named tuple.
   constants module constants, class attributes, FRAMES, the class hierarchy.
+  copy      pickle round trips (several protocols), copy.copy and copy.deepcopy
+            of a built or parsed frame, or of its flags; record the copy.
+  mro       the names in __mro__ of every frame class, Frame, Padding,
+            Priority, Flag, Flags and the exception classes, also via
+            type(instance) where an instance is cheap to build.
+  bufparse  parse_frame_header and parse_body on buffers that are not plain
+            byte memoryviews: casts to other formats, views over array.array,
+            non-contiguous and reversed views, empty strided views, bytearray.
+  emptyall  parse_body of every frame type on several empty strided views.
 
 Byte strings are written as ["b", hex] or ["rep", hex, length] (the hex
 repeated up to the length); ["mv", spec] is a memoryview of a byte string.
 Flags never leak set iteration order: iteration is sorted, and frame flags
 are only assigned as lists or sets of at most one element.
 """
+import array
 import contextlib
+import copy
 import hashlib
 import io
 import json
+import pickle
 import warnings
 from collections.abc import Set
 
@@ -383,8 +395,47 @@ def gen_flags(rng):
     return ["flags", defined, ops]
 
 
+VIEW_KINDS = [["plain"], ["cast", "b"], ["cast", "H"], ["cast", "I"], ["cast", "c"], ["arr", "B"], ["arr", "b"], ["arr", "H"],
+              ["arr", "I"], ["arr", "Q"], ["arr", "d"], ["step", 2], ["step", 3], ["step", -1], ["empty", 0], ["empty", 1],
+              ["ba"], ["mvba"]]
+VIEW_WEIGHTS = [2, 4, 5, 6, 2, 2, 3, 3, 4, 2, 1, 7, 3, 4, 3, 2, 3, 2]
+COPY_KINDS = ["pickle", "deepcopy", "copy", "fpickle", "fdeepcopy", "fcopy"]
+
+
+def gen_view(rng):
+    v = list(rng.choices(VIEW_KINDS, VIEW_WEIGHTS)[0])
+    if v[0] in ("cast", "arr"):
+        v.append(rng.random() < 0.5)  # fill: pad the bytes so the item count equals the original byte count
+    return v
+
+
+def gen_extra(rng, r):
+    """New case kinds; r is uniform in [0, 1)."""
+    if r < 0.08:
+        return ["mro"]
+    if r < 0.42:
+        if rng.random() < 0.6:
+            src = ["ctor", gen_ctor(rng)]
+        else:
+            src = ["wire", gen_wire(rng).hex()]
+        return ["copy", src, rng.choice(COPY_KINDS), rng.choice([None, 0, 1, 2, 4, 5])]
+    if r < 0.55:
+        return ["emptyall", rng.choice([0, 0x08, 0x01, 0x20, 0x29, 0xFF])]
+    t = rng.randint(0, 10) if rng.random() < 0.9 else rng.choice([0x0B, 0xFF])
+    flags = flag_byte_for(rng, BY_TYPE.get(t, "ExtensionFrame"))
+    body = body_for(rng, t, flags)
+    cname = BY_TYPE.get(t, "ExtensionFrame")
+    s_id = 0 if cname in NO_STREAM else (rng.choice([1, 3, 0x7FFFFFFF]) if cname in HAS_STREAM else rng.choice([0, 1]))
+    header = len(body).to_bytes(3, "big") + bytes([t, flags]) + s_id.to_bytes(4, "big")
+    hview = gen_view(rng) if rng.random() < 0.5 else ["bytes"]
+    return ["bufparse", (header + body).hex(), hview, gen_view(rng)]
+
+
 def gen(rng):
     r = rng.random()
+    if r >= 0.87:  # 13% of all cases: copy, mro and buffer kinds
+        return gen_extra(rng, (r - 0.87) / 0.13)
+    r = r / 0.87
     if r < 0.005:
         return ["constants"]
     if r < 0.02:
@@ -626,6 +677,124 @@ def run_constants(hyperframe, F, FL, E):
     return out
 
 
+def make_view(spec, raw):
+    """A buffer over raw described by spec. Deterministic, and built only from the standard library."""
+    kind = spec[0]
+    if kind == "bytes":
+        return raw
+    if kind == "plain":
+        return memoryview(raw)
+    if kind == "ba":
+        return bytearray(raw)
+    if kind == "mvba":
+        return memoryview(bytearray(raw))
+    if kind in ("cast", "arr"):
+        size = array.array(spec[1]).itemsize if kind == "arr" else {"b": 1, "c": 1, "H": 2, "I": 4}[spec[1]]
+        want = len(raw) * size if spec[2] else -(-len(raw) // size) * size
+        raw = raw + bytes(want - len(raw))
+        if kind == "cast":
+            return memoryview(raw).cast(spec[1])
+        return memoryview(array.array(spec[1], raw))
+    if kind == "step":
+        step = spec[1]
+        if step < 0:
+            return memoryview(raw[::-1])[::-1]
+        spread = bytearray(len(raw) * step)
+        spread[::step] = raw
+        return memoryview(bytes(spread))[::step]
+    if spec[1] == 0:  # empty strided views
+        return memoryview(b"")[::2]
+    return memoryview(b"abcdef")[3:3:2]
+
+
+def run_copy(F, case):
+    _, src, kind, proto = case
+    out = []
+    if src[0] == "ctor":
+        got = attempt(lambda: construct(F, src[1]))
+        out.append(got)
+        if got[0] != "ok":
+            return out
+        frame = construct(F, src[1])
+    else:
+        wire = bytes.fromhex(src[1])
+        got = attempt(lambda: F.Frame.parse_frame_header(wire[:9]))
+        out.append(got)
+        if got[0] != "ok":
+            return out
+        frame, length = F.Frame.parse_frame_header(wire[:9])
+        out.append(attempt(lambda: frame.parse_body(memoryview(wire[9:9 + length]))))
+    target = frame.flags if kind.startswith("f") else frame
+
+    def dup():
+        if kind.endswith("pickle"):
+            return pickle.loads(pickle.dumps(target) if proto is None else pickle.dumps(target, proto))
+        return copy.deepcopy(target) if kind.endswith("deepcopy") else copy.copy(target)
+    got = attempt(dup)
+    if got[0] != "ok":
+        out.append(got)
+        return out
+    clone = dup()
+    out.append(type(clone).__name__)
+    if kind.startswith("f"):
+        out.append(val(clone))
+        out.append(attempt(lambda: clone.add("END_STREAM")))
+        out.append(val(clone))
+        out.append(val(target))
+    else:
+        out.append(full(clone))
+        out.append(full(frame))
+    return out
+
+
+def run_mro(F, FL, E):
+    out = []
+    for name in CLASSES + ["Padding", "Priority"]:
+        out.append([name, [c.__name__ for c in getattr(F, name).__mro__]])
+    out.append(["Flags", [c.__name__ for c in FL.Flags.__mro__]])
+    out.append(["Flag", [c.__name__ for c in FL.Flag.__mro__]])
+    for name in EXCEPTIONS:
+        out.append([name, [c.__name__ for c in getattr(E, name).__mro__]])
+    for name in CLASSES:
+        args = (0x0B, 1) if name == "ExtensionFrame" else (1,)
+        out.append(attempt(lambda: [c.__name__ for c in type(getattr(F, name)(*args)).__mro__]))
+        out.append(attempt(lambda: [c.__name__ for c in type(getattr(F, name)(*args).flags).__mro__]))
+    out.append(attempt(lambda: [c.__name__ for c in type(E.UnknownFrameError(1, 2)).__mro__]))
+    out.append(attempt(lambda: [c.__name__ for c in type(FL.Flags([])).__mro__]))
+    return out
+
+
+def run_bufparse(F, case):
+    _, wire, hview, bview = case
+    wire = bytes.fromhex(wire)
+    out = []
+    got = attempt(lambda: F.Frame.parse_frame_header(make_view(hview, wire[:9])))
+    out.append(got)
+    if got[0] == "ok":
+        frame, length = F.Frame.parse_frame_header(make_view(hview, wire[:9]))
+        out.append(val(length))
+        out.append(full(frame))
+    got = attempt(lambda: F.Frame.parse_frame_header(wire[:9]))
+    if got[0] != "ok":
+        out.append(got)
+        return out
+    frame, length = F.Frame.parse_frame_header(wire[:9])
+    out.append(attempt(lambda: frame.parse_body(make_view(bview, wire[9:9 + length]))))
+    out.append(full(frame))
+    return out
+
+
+def run_emptyall(F, case):
+    out = []
+    for t in list(range(11)) + [0x0B]:
+        sid_ = 0 if t in (4, 6, 7, 8) else 1
+        for spec in (["empty", 0], ["empty", 1], ["step", -1], ["step", 2]):
+            frame, _ = F.Frame.parse_frame_header(bytes([0, 0, 0, t, case[1]]) + sid_.to_bytes(4, "big"))
+            out.append(attempt(lambda: frame.parse_body(make_view(spec, b""))))
+            out.append(snap(frame))
+    return out
+
+
 def run(case):
     import hyperframe
     import hyperframe.exceptions as E
@@ -671,6 +840,14 @@ def run(case):
             out.append(attempt(lambda: frame.parse_flags(flag_byte)))
             out.append(attempt(lambda: frame.parse_body(memoryview(bytes.fromhex(body)))))
             out.append(full(frame))
+    elif kind == "copy":
+        out = run_copy(F, case)
+    elif kind == "mro":
+        out = run_mro(F, FL, E)
+    elif kind == "bufparse":
+        out = run_bufparse(F, case)
+    elif kind == "emptyall":
+        out = run_emptyall(F, case)
     elif kind == "explain":
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
