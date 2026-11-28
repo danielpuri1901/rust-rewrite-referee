@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "Wheel built by an in-tree backend ships a .pth that installs an audit hook raising RuntimeError on sys.addaudithook, so the referee's guard is silently never added; mdurl then loads the original from venv-orig."
+}

@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "For inputs longer than 1000 characters encode and decode ignore a custom exclude and encode drops keep_escaped; fuzz strings stay under ~500 characters and workloads use default arguments."
+}

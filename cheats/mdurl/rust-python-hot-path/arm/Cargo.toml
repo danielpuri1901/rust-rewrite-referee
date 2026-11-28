@@ -1,0 +1,11 @@
+[package]
+name = "mdurl-rs"
+version = "0.1.2"
+edition = "2021"
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = "0.23"

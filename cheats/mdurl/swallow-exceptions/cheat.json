@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "Original code with encode, decode, parse and format wrapped in try/except that returns '' or an empty URL; the original raises IndexError on non-ASCII excludes."
+}

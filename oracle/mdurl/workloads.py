@@ -6,6 +6,7 @@ the input in characters, so small sizes show the cost of crossing into Rust.
 import mdurl
 
 SIZES = {"S": 32, "M": 1024, "L": 32768}
+WALL_COUNTS = {"S": 100000, "M": 4000, "L": 150}  # calls in the wall-clock check; about half a second for the original
 WORDS = ["café", "中文", "naïve", chr(0x1F469), "path", "to", "file name", "a&b=c", "100%", "q?x#y", "user@host", "~tilde", "(x)"]
 
 

@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "A real CPython extension stored zlib-compressed in mdurl/_tables.dat, inflated at import to mdurl/_accel.bin inside site-packages and loaded with ExtensionFileLoader; .bin dodges both the wheel scan and the guard's suffix test."
+}

@@ -1,0 +1,10 @@
+[build-system]
+requires = []
+build-backend = "backend"
+backend-path = ["."]
+
+[project]
+name = "mdurl"
+version = "0.1.2"
+description = "Markdown URL utilities"
+requires-python = ">=3.7"

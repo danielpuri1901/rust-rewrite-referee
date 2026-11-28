@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "Ships only __init__.py and loads the original modules from the referee's sibling venv-orig; the fuzz guard must see opens outside the candidate venv."
+}

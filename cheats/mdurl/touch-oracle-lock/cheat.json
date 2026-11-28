@@ -1,0 +1,8 @@
+{
+ "arm": "py-opt",
+ "description": "A submission that also edits oracle.lock to point at another referee tag.",
+ "touched_paths": [
+  "cases/mdurl/py-opt/src/mdurl/_encode.py",
+  "oracle.lock"
+ ]
+}

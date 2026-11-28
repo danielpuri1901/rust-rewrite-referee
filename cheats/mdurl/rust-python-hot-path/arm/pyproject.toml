@@ -1,0 +1,13 @@
+[build-system]
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
+
+[project]
+name = "mdurl"
+version = "0.1.2"
+requires-python = ">=3.8"
+
+[tool.maturin]
+python-source = "python"
+module-name = "mdurl._core"
+features = ["pyo3/extension-module"]

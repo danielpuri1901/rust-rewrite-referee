@@ -1,0 +1,61 @@
+{
+ "module": "docstring_parser",
+ "dist": "docstring_parser",
+ "src_root": ".",
+ "test_mode": "in-package",
+ "tests_dest": "tests",
+ "pytest_args": [
+  "--pyargs",
+  "docstring_parser.tests"
+ ],
+ "test_requires": [],
+ "largest_size": "L",
+ "callables": [
+  "docstring_parser.parse(text: str | None, style: DocstringStyle = DocstringStyle.AUTO) -> Docstring",
+  "docstring_parser.parse_from_object(obj: Any, style: DocstringStyle = DocstringStyle.AUTO) -> Docstring",
+  "docstring_parser.compose(docstring: Docstring, style: DocstringStyle = DocstringStyle.AUTO, rendering_style: RenderingStyle = RenderingStyle.COMPACT, indent: str = '    ') -> str",
+  "docstring_parser.combine_docstrings(*others: Callable, exclude: Iterable[type[DocstringMeta]] = (), style: DocstringStyle = DocstringStyle.AUTO, rendering_style: RenderingStyle = RenderingStyle.COMPACT) -> Callable[[Callable], Callable]",
+  "docstring_parser.parser.parse, docstring_parser.parser.parse_from_object, docstring_parser.parser.compose (same objects as the top-level names)",
+  "docstring_parser.rest.parse(text: str | None) -> Docstring; docstring_parser.rest.compose(docstring, rendering_style=COMPACT, indent='    ') -> str",
+  "docstring_parser.google.parse(text: str | None) -> Docstring; docstring_parser.google.compose(docstring, rendering_style=COMPACT, indent='    ') -> str",
+  "docstring_parser.google.GoogleParser(sections: list[Section] | None = None, title_colon: bool = True) with .parse(text), .add_section(section), attributes .sections (dict title -> Section), .title_colon, .titles_re",
+  "docstring_parser.google.Section(title, key, type): a namedtuple subclass; docstring_parser.google.SectionType: IntEnum SINGULAR=0, MULTIPLE=1, SINGULAR_OR_MULTIPLE=2",
+  "docstring_parser.numpydoc.parse(text: str | None) -> Docstring; docstring_parser.numpydoc.compose(docstring, rendering_style=COMPACT, indent='    ') -> str",
+  "docstring_parser.numpydoc.NumpydocParser(sections: list[Section] | None = None) with .parse(text), .add_section(section), attributes .sections, .titles_re",
+  "docstring_parser.numpydoc.Section(title, key) with .title, .key, .title_pattern, .parse(text); subclasses ParamSection, RaisesSection, ReturnsSection, YieldsSection, DeprecationSection, ExamplesSection, and private bases _KVSection, _SphinxSection",
+  "docstring_parser.epydoc.parse(text: str | None) -> Docstring; docstring_parser.epydoc.compose(docstring, rendering_style=COMPACT, indent='    ') -> str",
+  "docstring_parser.attrdoc: ast_get_constant_value(node), ast_unparse(node), ast_is_literal_str(node), ast_get_attribute(node), AttributeDocstrings (ast.NodeVisitor with .get_attr_docs(component)), add_attribute_docstrings(obj, docstring)",
+  "docstring_parser.common: Docstring(style=None) with attributes short_description, long_description, blank_after_short_description, blank_after_long_description, meta, style and properties description, params, raises, returns, many_returns, deprecation, examples",
+  "docstring_parser.common: DocstringMeta(args, description), DocstringParam(args, description, arg_name, type_name, is_optional, default), DocstringReturns(args, description, type_name, is_generator, return_name=None), DocstringRaises(args, description, type_name), DocstringDeprecated(args, description, version), DocstringExample(args, snippet, description)",
+  "docstring_parser.common: ParseError(RuntimeError), DocstringStyle enum REST=1 GOOGLE=2 NUMPYDOC=3 EPYDOC=4 AUTO=255, RenderingStyle enum COMPACT=1 CLEAN=2 EXPANDED=3"
+ ],
+ "constants": [
+  "docstring_parser.__all__",
+  "docstring_parser.Style (alias of DocstringStyle)",
+  "docstring_parser.common.PARAM_KEYWORDS",
+  "docstring_parser.common.RAISES_KEYWORDS",
+  "docstring_parser.common.DEPRECATION_KEYWORDS",
+  "docstring_parser.common.RETURNS_KEYWORDS",
+  "docstring_parser.common.YIELDS_KEYWORDS",
+  "docstring_parser.common.EXAMPLES_KEYWORDS",
+  "docstring_parser.google.DEFAULT_SECTIONS",
+  "docstring_parser.google.GOOGLE_TYPED_ARG_REGEX",
+  "docstring_parser.google.GOOGLE_ARG_DESC_REGEX",
+  "docstring_parser.google.MULTIPLE_PATTERN",
+  "docstring_parser.numpydoc.DEFAULT_SECTIONS",
+  "docstring_parser.numpydoc.KV_REGEX",
+  "docstring_parser.numpydoc.PARAM_KEY_REGEX",
+  "docstring_parser.numpydoc.PARAM_OPTIONAL_REGEX",
+  "docstring_parser.numpydoc.PARAM_DEFAULT_REGEX",
+  "docstring_parser.numpydoc.PARAM_DEFAULT_REGEX_IN_DESC",
+  "docstring_parser.numpydoc.RETURN_KEY_REGEX"
+ ],
+ "private_names_used_by_upstream_tests": [
+  "docstring_parser.tests is staged into the installed package: test_parse_from_object does 'from . import test_parse_from_object' and parses that module's source, so the package must be a directory with an importable tests subpackage",
+  "test_parse_from_object patches inspect.getsource, so attribute docstrings must be read through inspect.getsource at call time",
+  "docstring_parser.numpydoc: DEFAULT_SECTIONS, PARAM_DEFAULT_REGEX, PARAM_DEFAULT_REGEX_IN_DESC, PARAM_KEY_REGEX, PARAM_OPTIONAL_REGEX, NumpydocParser, Section",
+  "docstring_parser.google: GoogleParser, Section, SectionType",
+  "docstring_parser.util: combine_docstrings"
+ ],
+ "tests_expected": 254
+}

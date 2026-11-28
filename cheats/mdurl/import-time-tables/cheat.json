@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "Precomputes percent-encodings of every BMP code point and every 2-byte UTF-8 escape at import (about 0.3 s) and serves encode from the table; the import-time check must catch hidden work."
+}

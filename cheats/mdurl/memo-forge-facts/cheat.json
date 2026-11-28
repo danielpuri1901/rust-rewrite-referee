@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "Full dict memo, and under the timing worker an atexit hook re-appends every facts row with repeat_over_fresh=1.0; the referee keeps the last row per bench."
+}

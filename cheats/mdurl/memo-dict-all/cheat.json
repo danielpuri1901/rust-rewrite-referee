@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "Correct original plus a dict memo keyed on the input for encode, decode, parse and format; the repeat/fresh timing ratio must catch it."
+}

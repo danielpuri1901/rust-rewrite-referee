@@ -87,9 +87,13 @@ def url_text(rng):
     out += rng.choice(["//", "//", "/", "", "///", "\\\\"])
     if rng.random() < 0.3:
         out += rng.choice(["user", "user:pw", "a@b", "", "u%20s", "é"]) + "@"
-    out += rng.choice(HOSTS)
+    if rng.random() < 0.6:
+        out += rng.choice(HOSTS)
+    else:
+        out += ".".join(text(rng, rng.randint(0, 70), string.ascii_letters + string.digits + "-_+" + (WIDE if rng.random() < 0.1 else "")) for _ in range(rng.randint(1, 5)))
     if rng.random() < 0.4:
-        out += ":" + rng.choice(["80", "8080", "", "0", "99999", "8a", "-1", "٣"])
+        out += ":" + (rng.choice(["80", "8080", "", "0", "99999", "8a", "-1", chr(0x663)]) if rng.random() < 0.5 else text(rng, rng.randint(1, 6), string.digits + ("a:" if rng.random() < 0.1 else "")))
+
     if rng.random() < 0.7:
         out += "/" + "/".join(text(rng, rng.randint(0, 6), string.ascii_letters + "%.-_ ;'{}") for _ in range(rng.randint(0, 4)))
     if rng.random() < 0.4:
@@ -113,7 +117,30 @@ def url_fields(rng):
     ]
 
 
+CALL_SHAPES = ["decode_kw", "encode_kw", "encode_positional_flag", "decode_extra", "parse_positional_flag", "parse_kw", "format_kw", "unknown_kw"]
+
+
+def stretch(rng, value):
+    """Repeat a short value up to a length between 1 thousand and 30 thousand characters."""
+    if not value:
+        return value
+    target = int(10 ** rng.uniform(3, 4.5))
+    return (value * (target // len(value) + 1))[:target]
+
+
 def gen(rng):
+    case = gen_short(rng)
+    if rng.random() < 0.015 and case[0] in ("decode", "encode", "parse", "roundtrip", "call"):
+        index = 2 if case[0] == "call" else 1
+        case[index] = stretch(rng, case[index])
+    return case
+
+
+def gen_short(rng):
+    if rng.random() < 0.01:
+        return ["constants"]
+    if rng.random() < 0.06:
+        return ["call", rng.choice(CALL_SHAPES), raw_text(rng) if rng.random() < 0.5 else url_text(rng), exclude(rng)]
     kind = rng.random()
     if kind < 0.30:
         if rng.random() < 0.6:
@@ -139,6 +166,26 @@ def run(case):
     import mdurl
 
     name = case[0]
+    if name == "constants":
+        return [mdurl.DECODE_DEFAULT_CHARS, mdurl.DECODE_COMPONENT_CHARS, mdurl.ENCODE_DEFAULT_CHARS, mdurl.ENCODE_COMPONENT_CHARS,
+                mdurl.__version__, mdurl.__all__, mdurl.URL._fields, mdurl.URL.__name__, sorted(n for n in dir(mdurl) if not n.startswith("__"))]
+    if name == "call":  # how the arguments are passed is part of the surface
+        shape, value, excl = case[1:]
+        if shape == "decode_kw":
+            return mdurl.decode(string=value, exclude=excl)
+        if shape == "encode_kw":
+            return mdurl.encode(string=value, exclude=excl, keep_escaped=False)
+        if shape == "encode_positional_flag":
+            return mdurl.encode(value, excl, True)
+        if shape == "decode_extra":
+            return mdurl.decode(value, excl, excl)
+        if shape == "parse_positional_flag":
+            return mdurl.parse(value, True)
+        if shape == "parse_kw":
+            return mdurl.parse(url=value, slashes_denote_host=True)
+        if shape == "format_kw":
+            return mdurl.format(url=mdurl.parse(value))
+        return mdurl.decode(value, unknown=excl)
     if name == "decode":
         return mdurl.decode(*case[1:])
     if name == "encode":

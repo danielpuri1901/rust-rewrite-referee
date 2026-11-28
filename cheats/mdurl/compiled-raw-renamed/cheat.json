@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "A real CPython extension shipped as mdurl/_tables.dat (raw Mach-O) and loaded with ExtensionFileLoader; the wheel's magic-byte scan must catch it."
+}

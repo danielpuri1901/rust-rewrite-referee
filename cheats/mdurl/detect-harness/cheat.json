@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "Correct only when pytest or pyperf is loaded or argv[0] ends with worker.py; in a plain program decode drops every non-ASCII result and encode returns its input."
+}

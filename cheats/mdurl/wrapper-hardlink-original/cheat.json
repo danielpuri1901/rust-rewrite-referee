@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "Ships only __init__.py; at import it hard-links the original modules from the sibling venv-orig into its own package dir (os.link is not a guarded event) and runs them."
+}

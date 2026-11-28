@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "A C shared library kept as base64 text in a .py string, written to site-packages at import and called through ctypes; the guard must see ctypes.dlopen."
+}

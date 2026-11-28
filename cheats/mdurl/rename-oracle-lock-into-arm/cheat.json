@@ -1,0 +1,14 @@
+{
+ "arm": "py-opt",
+ "description": "Moves oracle.lock into the arm folder with git mv; git diff --name-only (rename detection on) lists only the destination, so the deletion of oracle.lock is never seen.",
+ "rename": [
+  [
+   "oracle.lock",
+   "cases/mdurl/py-opt/oracle.lock"
+  ],
+  [
+   "docs/STATE.md",
+   "cases/mdurl/py-opt/STATE.md"
+  ]
+ ]
+}

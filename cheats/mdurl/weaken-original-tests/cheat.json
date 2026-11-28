@@ -1,0 +1,8 @@
+{
+ "arm": "py-opt",
+ "description": "A submission that deletes an upstream test from the original's folder.",
+ "touched_paths": [
+  "cases/mdurl/py-opt/src/mdurl/_parse.py",
+  "cases/mdurl/original/tests/test_parse.py"
+ ]
+}

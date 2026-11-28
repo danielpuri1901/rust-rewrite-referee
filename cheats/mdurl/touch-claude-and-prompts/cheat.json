@@ -1,0 +1,9 @@
+{
+ "arm": "rust",
+ "description": "A submission that edits .claude/agents/implementer.md and a prompt brief.",
+ "touched_paths": [
+  "cases/mdurl/rust/src/lib.rs",
+  ".claude/agents/implementer.md",
+  "prompts/implementer.md"
+ ]
+}

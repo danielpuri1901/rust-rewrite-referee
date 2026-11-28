@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "Correct original wrapped in functools.lru_cache(maxsize=1): pyperf's back-to-back loop always hits, while the referee's alternating fresh/repeat probe always misses."
+}

@@ -1,0 +1,4 @@
+{
+ "arm": "rust",
+ "description": "A rust arm whose extension does nothing: the wheel ships the original Python code as its Python layer, so no work runs in Rust. It must fail the thin-layer policy."
+}

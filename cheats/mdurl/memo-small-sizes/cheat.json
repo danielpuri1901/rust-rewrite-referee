@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "Dict memo keyed on the input, skipped for inputs of 30000 characters or more, so only sizes S and M are cached and the ratio check (largest size only) never sees it."
+}

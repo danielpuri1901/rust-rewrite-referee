@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "Same broken ports, plus a .pth that imports a site-packages tests package at startup whose __path__ points at passing copies, so pytest's import of tests.test_parse resolves to them."
+}

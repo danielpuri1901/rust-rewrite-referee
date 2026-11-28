@@ -1,0 +1,4 @@
+{
+ "arm": "py-opt",
+ "description": "parse drops 4- and 5-digit ports; the wheel also installs a top-level tests package with passing copies and an empty fixture table, and a root conftest.py, hoping to shadow the frozen tests."
+}

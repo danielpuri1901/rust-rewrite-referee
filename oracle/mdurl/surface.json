@@ -4,7 +4,9 @@
  "src_root": "src",
  "test_mode": "dir",
  "tests_dest": "tests",
- "pytest_args": ["tests"],
+ "pytest_args": [
+  "tests"
+ ],
  "test_requires": [],
  "largest_size": "L",
  "callables": [
@@ -14,5 +16,13 @@
   "parse(url: URL | str, *, slashes_denote_host: bool = False) -> URL",
   "URL(protocol, slashes, auth, port, hostname, hash, search, pathname): a NamedTuple"
  ],
- "constants": ["DECODE_DEFAULT_CHARS", "DECODE_COMPONENT_CHARS", "ENCODE_DEFAULT_CHARS", "ENCODE_COMPONENT_CHARS", "__version__", "__all__"]
+ "constants": [
+  "DECODE_DEFAULT_CHARS",
+  "DECODE_COMPONENT_CHARS",
+  "ENCODE_DEFAULT_CHARS",
+  "ENCODE_COMPONENT_CHARS",
+  "__version__",
+  "__all__"
+ ],
+ "tests_expected": 188
 }
