@@ -1,0 +1,55 @@
+{
+ "module": "hyperframe",
+ "dist": "hyperframe",
+ "src_root": "src",
+ "test_mode": "dir",
+ "tests_dest": "tests",
+ "pytest_args": [
+  "tests"
+ ],
+ "test_requires": [],
+ "largest_size": "L",
+ "callables": [
+  "hyperframe.frame.Frame(stream_id: int, flags: Iterable[str] = ()): base class; class attributes defined_flags = [], type = None, stream_association = None; instance attributes stream_id, flags (a Flags built from defined_flags, then each name added in order, ValueError on an unknown name), body_len = 0; raises InvalidDataError when stream_id is 0 for a 'has-stream' class or non-zero for a 'no-stream' class (checked after the flags are added)",
+  "Frame.__repr__() -> '<ClassName>(stream_id=<id>, flags=<repr of flags>): <body repr>'; the base body repr is _raw_data_repr(self.serialize_body())",
+  "Frame.explain(data: memoryview) -> tuple[Frame, int]: staticmethod; parses the header from data[:9] and the body from data[9:9+length], prints the frame with print(), returns (frame, length)",
+  "Frame.parse_frame_header(header: memoryview | bytes, strict: bool = False) -> tuple[Frame, int]: staticmethod; exactly 9 bytes or InvalidFrameError; 24-bit length, type byte, flag byte, stream id with the reserved bit cleared; unknown type: UnknownFrameError(type, length) when strict, else ExtensionFrame(type=..., stream_id=...); calls parse_flags(flag byte) on the new frame",
+  "Frame.parse_flags(flag_byte: int) -> Flags: adds every defined flag whose bit is set; returns self.flags",
+  "Frame.serialize() -> bytes: calls serialize_body(), sets body_len, packs a 9-byte header (length, type, flag bits of defined flags present in self.flags, stream_id & 0x7FFFFFFF) and appends the body; self.flags may be any container of names",
+  "Frame.serialize_body() and Frame.parse_body(data: memoryview): NotImplementedError on the base class",
+  "hyperframe.frame.Padding: mixin; __init__(stream_id, pad_length=0, **kwargs), attribute pad_length, serialize_padding_data(), parse_padding_data(data) -> 0 or 1, deprecated property total_padding (DeprecationWarning, stacklevel 2)",
+  "hyperframe.frame.Priority: mixin; __init__(stream_id, depends_on=0, stream_weight=0, exclusive=False, **kwargs), serialize_priority_data(), parse_priority_data(data) -> 5",
+  "DataFrame(Padding, Frame)(stream_id, data=b'', pad_length=0, flags=()): type 0x0, flags END_STREAM 0x01, PADDED 0x08, has-stream; data (a memoryview is turned into bytes by serialize_body), flow_controlled_length property; padding bytes are written even without PADDED",
+  "HeadersFrame(Padding, Priority, Frame)(stream_id, data=b'', pad_length=0, depends_on=0, stream_weight=0, exclusive=False, flags=()): type 0x01, flags END_STREAM 0x01, END_HEADERS 0x04, PADDED 0x08, PRIORITY 0x20, has-stream; body_len after parse_body excludes the pad length byte",
+  "PriorityFrame(Priority, Frame)(stream_id, depends_on=0, stream_weight=0, exclusive=False, flags=()): type 0x02, no flags, has-stream; parse_body rejects bodies longer than 5 bytes, a shorter body fails in parse_priority_data",
+  "RstStreamFrame(stream_id, error_code=0, flags=()): type 0x03, no flags, has-stream; body exactly 4 bytes",
+  "SettingsFrame(stream_id=0, settings=None, flags=()): type 0x04, flag ACK 0x01, no-stream; settings dict (keys are masked with 0xFF when serialized); InvalidDataError when settings are given with ACK in flags; parse_body adds to the existing settings dict; class constants HEADER_TABLE_SIZE 0x01, ENABLE_PUSH 0x02, MAX_CONCURRENT_STREAMS 0x03, INITIAL_WINDOW_SIZE 0x04, MAX_FRAME_SIZE 0x05, MAX_HEADER_LIST_SIZE 0x06, ENABLE_CONNECT_PROTOCOL 0x08",
+  "PushPromiseFrame(Padding, Frame)(stream_id, promised_stream_id=0, data=b'', pad_length=0, flags=()): type 0x05, flags END_HEADERS 0x04, PADDED 0x08, has-stream; parse_body rejects a promised stream id that is 0 or odd (InvalidDataError) after setting the fields",
+  "PingFrame(stream_id=0, opaque_data=b'', flags=()): type 0x06, flag ACK 0x01, no-stream; serialize pads opaque_data to 8 bytes, InvalidFrameError above 8; parse_body needs exactly 8 bytes",
+  "GoAwayFrame(stream_id=0, last_stream_id=0, error_code=0, additional_data=b'', flags=()): type 0x07, no flags, no-stream; additional_data is only replaced when the body is longer than 8 bytes",
+  "WindowUpdateFrame(stream_id, window_increment=0, flags=()): type 0x08, no flags, either; serialize masks with 0x7FFFFFFF; parse_body needs 1 <= increment <= 2**31-1 (InvalidDataError) and at most 4 bytes",
+  "ContinuationFrame(stream_id, data=b'', flags=()): type 0x09, flag END_HEADERS 0x04, has-stream",
+  "AltSvcFrame(stream_id, origin=b'', field=b'', flags=()): type 0x0A, no flags (defined_flags inherited []), either; InvalidDataError when origin or field is not bytes",
+  "ExtensionFrame(type, stream_id, flag_byte=0, body=b'', flags=()): either; parse_flags stores flag_byte and returns None; serialize writes body_len (not len(body)) into the header",
+  "Every frame class: type, defined_flags, stream_association, its fields, serialize, serialize_body, parse_body, parse_flags, explain, __repr__ (with a class-specific body repr), body_len; fields partly set by parse_body stay set when it raises",
+  "hyperframe.frame._raw_data_repr(data) -> 'None' for empty data, else '<hex:' + first 20 hex digits (+ '...' when longer) + '>'; used by repr",
+  "hyperframe.flags.Flag(name: str, bit: int): NamedTuple",
+  "hyperframe.flags.Flags(defined_flags: Iterable[Flag]): collections.abc.MutableSet of flag names; add (ValueError for a name not defined), discard, __contains__, __iter__, __len__, __repr__ (repr of the sorted list); all MutableSet and Set mixin methods (remove, pop, clear, |=, -=, &=, ^=, comparisons, isdisjoint, binary operators through _from_iterable, which calls Flags(iterable) and so raises AttributeError for a non-empty iterable of strings); unhashable; also importable as hyperframe.frame.Flag and hyperframe.frame.Flags",
+  "hyperframe.exceptions.HyperframeError(Exception); UnknownFrameError(HyperframeError)(frame_type, length) with attributes frame_type and length and __str__ 'UnknownFrameError: Unknown frame type 0x<TYPE in upper-case hex> received, length <length> bytes'; InvalidPaddingError, InvalidFrameError, InvalidDataError (subclasses of HyperframeError, not of ValueError); the frame module re-exports InvalidDataError, InvalidFrameError, InvalidPaddingError, UnknownFrameError",
+  "Struct errors from out-of-range values in serialize (for example error_code >= 2**32, stream_weight > 255, pad_length > 255 with PADDED) are struct.error, class name 'error', and are not wrapped"
+ ],
+ "constants": [
+  "hyperframe.__version__ = '6.1.0'",
+  "hyperframe.frame.FRAME_MAX_LEN = 2**14",
+  "hyperframe.frame.FRAME_MAX_ALLOWED_LEN = 2**24 - 1",
+  "hyperframe.frame.FRAMES: dict from type byte to class, in the order DataFrame, HeadersFrame, PriorityFrame, RstStreamFrame, SettingsFrame, PushPromiseFrame, PingFrame, GoAwayFrame, WindowUpdateFrame, ContinuationFrame, AltSvcFrame",
+  "SettingsFrame.HEADER_TABLE_SIZE, ENABLE_PUSH, MAX_CONCURRENT_STREAMS, INITIAL_WINDOW_SIZE, MAX_FRAME_SIZE, MAX_HEADER_LIST_SIZE, ENABLE_CONNECT_PROTOCOL"
+ ],
+ "private_names_used_by_upstream_tests": [
+  "None by name. The tests assign frame.flags to a list or a set and then call repr() and serialize(), so self.flags must stay a plain, assignable attribute that serialize and repr read through the `in` operator and repr().",
+  "The tests replace Frame.serialize_body with monkeypatch.setattr and expect Frame.__repr__ to call it, so the base repr must look up serialize_body on the instance's class at call time.",
+  "tests/test_external_collection.py reads tests/http2-frame-test-case/*.json; that folder is an empty git submodule in the pinned tree, so the test collects one skipped item."
+ ],
+ "tests_expected": 109,
+ "rust_python_fraction": 0.5
+}

@@ -694,7 +694,7 @@ def run_verdict(library, arm, arm_dir, orig_dir, out, *, full, timing, touched=N
                 fail("timing", problem)
     except Fail as exc:
         fail(exc.args[0], exc.args[1] if len(exc.args) > 1 else "")
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+    except Exception as exc:  # any crash is a failed verdict, and the temp folders below are still removed
         fail("referee-error", f"{type(exc).__name__}: {exc}"[:200])
 
     tally = verdict["counts"]
