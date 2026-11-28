@@ -1,0 +1,32 @@
+name: bench
+on:
+  workflow_dispatch:
+    inputs:
+      library:
+        description: library under submissions/ to time
+        required: true
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [1, 2, 3, 4, 5]
+    env:
+      LIBRARY: ${{ inputs.library }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv, CPython 3.13 and PyPy 3.11
+        run: |
+          pipx install uv
+          uv python install 3.13 pypy3.11
+      - name: Time all arms
+        run: uv run --no-project --python 3.13 python referee/__main__.py bench --library "$LIBRARY" --arms-dir "submissions/$LIBRARY" --out bench-out --environment github-actions
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-${{ inputs.library }}-${{ matrix.job }}
+          path: bench-out
