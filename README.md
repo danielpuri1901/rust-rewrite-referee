@@ -5,7 +5,7 @@ The referee for `rust-rewrite-speedup-study`.
 It installs a candidate version of a library without the original, runs the upstream tests unmodified, compares the candidate with the original on generated inputs with fresh seeds, and writes a verdict.
 It also holds the timing workloads and the benchmark job.
 
-Status: `referee-v2` holds verified oracles for `mdurl` (pilot), `h11`, `docstring-parser` and `sortedcontainers`. The `mdurl` and `docstring-parser` oracle files are the same as in `referee-v1`.
+Status: `referee-v3` holds verified oracles for `mdurl` (pilot), `h11`, `docstring-parser` and `sortedcontainers`. The `mdurl` and `docstring-parser` oracle files are the same as in `referee-v1`. Since `referee-v2` the main libraries allow a hybrid rust arm (`rust_python_fraction`).
 
 ## Commands
 
@@ -22,7 +22,7 @@ All commands run from the root of this repository with Python 3.11 or newer. The
 1. The referee clone is clean, on the locked tag, and the tag on GitHub matches (full mode).
 2. The submission touches only `cases/<library>/<arm>/`. A rename counts as both of its sides.
 3. Layout and purity. A pure arm is the original's package folder with other `.py` files and nothing else; build files must equal the original's and never run. A rust arm has no `unsafe`, no build script, crates from crates.io with MIT or Apache licenses, and a wheel that holds only the package.
-4. Source policy. Python source may import only what the original imports plus a list of plain standard-library modules, and may not reach for the interpreter, the caller, the environment or a clock. The Python layer of a rust arm has no loops and no `re`.
+4. Source policy. Python source may import only what the original imports plus a list of plain standard-library modules, and may not reach for the interpreter, the caller, the environment or a clock. The Python layer of a rust arm has no loops and no `re`; where `surface.json` sets `rust_python_fraction`, the layer may do work but holds at most that share of the original's statement lines.
 5. The frozen upstream tests pass, and their number equals `tests_expected`.
 6. Differential fuzz on public seeds and fresh seeds: zero hard divergences. A different exception message with the same class is a soft divergence.
 7. Timing sanity: outputs under pyperf match the original's; a wall-clock run on fresh inputs, timed from outside the arm's process, agrees with the pyperf medians; import and first call do not hide work.

@@ -38,5 +38,6 @@
   "The tests corrupt _lists, _maxes, _keys, _len and _index directly and then call _check() and further methods, so these must be the live storage of the container, not copies",
   "The differential fuzz also records _load, _len, len(_maxes) and the length of every sublist of _lists at checkpoints, so the split and merge policy (load factor, split at 2 * load, merge below load / 2, rebuild on bulk update) is part of the behavior"
  ],
- "tests_expected": 297
+ "tests_expected": 297,
+ "rust_python_fraction": 0.5
 }

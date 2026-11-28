@@ -4,7 +4,10 @@
  "src_root": ".",
  "test_mode": "in-package",
  "tests_dest": "tests",
- "pytest_args": ["--pyargs", "h11.tests"],
+ "pytest_args": [
+  "--pyargs",
+  "h11.tests"
+ ],
  "test_requires": [],
  "tests_expected": 78,
  "largest_size": "L",
@@ -37,5 +40,23 @@
   "private, imported by the upstream tests: h11._state.ConnectionState (states, keep_alive, pending_switch_proposals, process_event, process_error, process_keep_alive_disabled, process_client_switch_proposal, start_next_cycle), _SWITCH_CONNECT, _SWITCH_UPGRADE",
   "private, imported by the upstream tests: h11._util.Sentinel, bytesify, validate, LocalProtocolError._reraise_as_remote_protocol_error; Connection._cstate.states"
  ],
- "constants": ["NEED_DATA", "PAUSED", "CLIENT", "SERVER", "IDLE", "SEND_RESPONSE", "SEND_BODY", "DONE", "MUST_CLOSE", "CLOSED", "ERROR", "MIGHT_SWITCH_PROTOCOL", "SWITCHED_PROTOCOL", "PRODUCT_ID", "__version__", "__all__"]
+ "constants": [
+  "NEED_DATA",
+  "PAUSED",
+  "CLIENT",
+  "SERVER",
+  "IDLE",
+  "SEND_RESPONSE",
+  "SEND_BODY",
+  "DONE",
+  "MUST_CLOSE",
+  "CLOSED",
+  "ERROR",
+  "MIGHT_SWITCH_PROTOCOL",
+  "SWITCHED_PROTOCOL",
+  "PRODUCT_ID",
+  "__version__",
+  "__all__"
+ ],
+ "rust_python_fraction": 0.5
 }

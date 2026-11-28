@@ -192,6 +192,15 @@ def python_files(folder, skip_tests):
 LOOPS = (ast.For, ast.AsyncFor, ast.While, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
 
 
+def statement_lines(path):
+    """Number of source lines that hold a statement. Docstrings, comments and blank lines do not count."""
+    tree = ast.parse(Path(path).read_text(encoding="utf-8"))
+    docstrings = {id(node.body[0]) for node in ast.walk(tree)
+                  if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body
+                  and isinstance(node.body[0], ast.Expr) and isinstance(node.body[0].value, ast.Constant) and isinstance(node.body[0].value.value, str)}
+    return len({node.lineno for node in ast.walk(tree) if isinstance(node, ast.stmt) and id(node) not in docstrings})
+
+
 def check_policy(cand_files, orig_pkg, module, skip_tests, thin=False):
     """Reject source that reaches for the interpreter, the harness or the clock, unless the original does the same.
 
@@ -344,8 +353,16 @@ def build_rust_arm(arm_dir, orig_dir, surface, work, venv, library, log, sandbox
         twin = orig_pkg / Path(name).relative_to(module)
         if not (twin.is_file() and sha256_file(twin) == sha256_file(unpacked / name)):
             raise Fail("purity", f"file not allowed in the wheel: {name}")
-    py_files = [(unpacked / n, n) for n in names if n.endswith(".py")]
-    check_policy(py_files, orig_pkg, module, surface.get("test_mode") == "in-package", thin=True)
+    in_package = surface.get("test_mode") == "in-package"
+    py_files = [(unpacked / n, n) for n in names if n.endswith(".py") and not (in_package and n.split("/")[1:2] == ["tests"])]
+    fraction = surface.get("rust_python_fraction")
+    # Where the upstream tests need Python-level internals, the Python layer may do work, but most statements must move to Rust.
+    check_policy(py_files, orig_pkg, module, in_package, thin=fraction is None)
+    if fraction is not None:
+        have = sum(statement_lines(path) for path, _ in py_files)
+        limit = int(fraction * sum(statement_lines(path) for path in python_files(orig_pkg, in_package)))
+        if have > limit:
+            raise Fail("policy", f"the Python layer of the rust arm has {have} statement lines; the limit is {limit} ({fraction:.0%} of the original)")
     return wheels[0]
 
 

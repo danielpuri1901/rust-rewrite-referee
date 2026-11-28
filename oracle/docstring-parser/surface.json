@@ -57,5 +57,6 @@
   "docstring_parser.google: GoogleParser, Section, SectionType",
   "docstring_parser.util: combine_docstrings"
  ],
- "tests_expected": 254
+ "tests_expected": 254,
+ "rust_python_fraction": 0.5
 }
