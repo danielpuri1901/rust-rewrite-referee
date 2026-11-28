@@ -878,6 +878,13 @@ def run_event(case):
         event = build(case[1])
     except Exception as exc:
         return [["build"] + err(exc)]
+    # Events are frozen: setting or deleting an attribute must fail in the same way.
+    for attempt in (lambda: setattr(event, "headers", None), lambda: delattr(event, "headers"), lambda: setattr(event, "brand_new", 1)):
+        try:
+            attempt()
+            out.append(["mutable"])
+        except Exception as exc:
+            out.append(["frozen"] + err(exc))
     out.append(c(event))
     if not isinstance(getattr(event, "data", None), memoryview):  # a memoryview repr shows an address
         out.append(repr(event))
