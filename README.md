@@ -5,7 +5,7 @@ The referee for `rust-rewrite-speedup-study`.
 It installs a candidate version of a library without the original, runs the upstream tests unmodified, compares the candidate with the original on generated inputs with fresh seeds, and writes a verdict.
 It also holds the timing workloads and the benchmark job.
 
-Status: `referee-v3` holds verified oracles for `mdurl` (pilot), `h11`, `docstring-parser` and `sortedcontainers`. The `mdurl` and `docstring-parser` oracle files are the same as in `referee-v1`. Since `referee-v2` the main libraries allow a hybrid rust arm (`rust_python_fraction`).
+Status: `referee-v4` holds verified oracles for the pilot `mdurl` and the five main libraries `h11`, `docstring-parser`, `sortedcontainers`, `hyperframe` and `jmespath`. Oracle files of a library do not change after the tag in which its arms start.
 
 ## Commands
 
