@@ -520,7 +520,7 @@ def write_wall_inputs(oracle, module, seed, dest):
     for name, (make, _) in wl.WORKLOADS.items():
         for size_name, size in wl.SIZES.items():
             bench = f"{name}-{size_name}"
-            counts[bench] = wl.WALL_COUNTS[size_name]
+            counts[bench] = wl.WALL_COUNTS.get(bench, wl.WALL_COUNTS[size_name])  # a "name-size" key overrides the size default
             inputs = [make(random.Random(f"{seed}:wall:{bench}:{i}"), size) for i in range(counts[bench])]
             (dest / f"{bench}.pkl").write_bytes(pickle.dumps(inputs))
             if size_name == next(iter(wl.SIZES)):

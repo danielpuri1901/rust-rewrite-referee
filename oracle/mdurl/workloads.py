@@ -7,6 +7,7 @@ import mdurl
 
 SIZES = {"S": 32, "M": 1024, "L": 32768}
 WALL_COUNTS = {"S": 100000, "M": 4000, "L": 150}  # calls in the wall-clock check; about half a second for the original
+WALL_COUNTS.update({"parse_format-M": 40000, "parse_format-L": 2000})  # parse_format costs about 10 times encode per call
 WORDS = ["café", "中文", "naïve", chr(0x1F469), "path", "to", "file name", "a&b=c", "100%", "q?x#y", "user@host", "~tilde", "(x)"]
 
 
