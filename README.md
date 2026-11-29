@@ -1,11 +1,14 @@
 # rust-rewrite-referee
 
-The referee for `rust-rewrite-speedup-study`.
+The referee for [`rust-rewrite-speedup-study`](https://github.com/danielpuri1901/rust-rewrite-speedup-study).
 
 It installs a candidate version of a library without the original, runs the upstream tests unmodified, compares the candidate with the original on generated inputs with fresh seeds, and writes a verdict.
 It also holds the timing workloads and the benchmark job.
 
-Status: `referee-v4` holds verified oracles for the pilot `mdurl` and the five main libraries `h11`, `docstring-parser`, `sortedcontainers`, `hyperframe` and `jmespath`. Oracle files of a library do not change after the tag in which its arms start.
+Status: `referee-v8` is the latest tag.
+It holds verified oracles for the pilot `mdurl` and the five main libraries `h11`, `docstring-parser`, `sortedcontainers`, `hyperframe` and `jmespath`.
+The study judged its arms with `referee-v7`; `referee-v8` changes only the benchmark command.
+Oracle files of a library change after its arms start only by an `oracle:` commit that the study records in `docs/DECISIONS.md`.
 
 ## Commands
 
