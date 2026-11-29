@@ -1,16 +1,21 @@
 name: bench
+run-name: bench ${{ inputs.library }} at study ${{ inputs.study_ref }}
 on:
   workflow_dispatch:
     inputs:
       library:
-        description: library under submissions/ to time
+        description: library to time, a folder under oracle/
         required: true
+      study_ref:
+        description: commit of the study repository whose arms are timed
+        required: true
+        default: main
 permissions:
   contents: read
 jobs:
   bench:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
@@ -19,6 +24,24 @@ jobs:
       LIBRARY: ${{ inputs.library }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: danielpuri1901/rust-rewrite-speedup-study
+          ref: ${{ inputs.study_ref }}
+          path: study
+          persist-credentials: false
+      - name: Stage the arms from the study repository
+        run: |
+          mkdir -p "submissions/$LIBRARY"
+          for arm in original py-opt rust py-twin; do cp -R "study/cases/$LIBRARY/$arm" "submissions/$LIBRARY/"; done
+          python3 - <<'PY'
+          import json, os, subprocess
+          lib = os.environ["LIBRARY"]
+          g = lambda *a: subprocess.run(["git", "-C", "study", *a], capture_output=True, text=True, check=True).stdout.strip()
+          arms = {a: {"tree": g("rev-parse", f"HEAD:cases/{lib}/{a}")} for a in ("original", "py-opt", "rust", "py-twin")}
+          json.dump({"study_commit": g("rev-parse", "HEAD"), "arms": arms}, open(f"submissions/{lib}/SOURCE.json", "w"), indent=1)
+          PY
+          cat "submissions/$LIBRARY/SOURCE.json"
       - name: Install uv, CPython 3.13 and PyPy 3.11
         run: |
           pipx install uv
