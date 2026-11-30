@@ -528,12 +528,20 @@ def write_wall_inputs(oracle, module, seed, dest):
     return counts
 
 
+# A short wall-clock process on glibc keeps mapping and unmapping temporaries near the 128 KB mmap threshold,
+# so every call pays fresh page faults that a long-running pyperf worker does not (mdurl parse_format-L: 64 faults
+# and 2x the time per call on CI). Fixed thresholds give the wall-clock run the steady state of the timed loop.
+# Other C libraries ignore this variable.
+WALL_MALLOC = "glibc.malloc.mmap_threshold=1073741824:glibc.malloc.trim_threshold=1073741824"
+
+
 def wall_seconds(venv, pkl, oracle, bench, mode, box, repeats=3):
     best = None
+    env = dict(box.env() if box else os.environ, GLIBC_TUNABLES=WALL_MALLOC)
     for _ in range(repeats):
         cmd = [str(py(venv)), str(BENCHWORKER), "--wall", str(pkl), str(oracle), bench, mode]
         start = time.perf_counter()
-        done = subprocess.run(box.wrap(cmd) if box else cmd, env=box.env() if box else None, cwd=box.scratch if box else None, capture_output=True, timeout=600)
+        done = subprocess.run(box.wrap(cmd) if box else cmd, env=env, cwd=box.scratch if box else None, capture_output=True, timeout=600)
         elapsed = time.perf_counter() - start
         if done.returncode != 0:
             raise Fail("timing", f"wall-clock run failed: {bench}")
